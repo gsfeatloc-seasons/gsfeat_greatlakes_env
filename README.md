@@ -1,225 +1,118 @@
-# GSFeatLoc on Great Lakes
+# GSFeatLoc on NCLT: localizing a robot across seasons with a Gaussian splat
 
-Tests whether [GSFeatLoc](https://github.com/jongwonjlee/gsfeatloc) can locate photos from different seasons in a summer 3D Gaussian splat of U-M North Campus, built from the [NCLT dataset](https://robots.engin.umich.edu/nclt/).
+[GSFeatLoc](https://arxiv.org/abs/2504.20379) finds where a photo was taken by rendering a 3D Gaussian splat from a
+rough guess, matching features between the render and the photo, and solving for the camera pose. Its paper only tested
+small object-centric scenes. **We test it on a real robot driving outdoors** ([NCLT](https://robots.engin.umich.edu/nclt/),
+U-M North Campus): a splat built from **summer** photos, queried with **summer, fall and winter** photos.
 
-The team shares one copy of the environment, corrected photos and trained splat. You don't install or download anything.
+Our two questions:
+1. **How good can it get?** We build the cleanest splat we can, without changing GSFeatLoc itself.
+2. **What does each improvement add, and what still limits it?** Map quality, matcher, render-match rounds,
+   season-aware matching, size of the starting error, season, and scene content (buildings vs trees).
 
-**Just want the results?** Read [RESULTS.md](RESULTS.md).
+**New here, or writing the report? Start with [RESULTS.md](RESULTS.md)** (what we test, how we score, results so far). Tables and charts are in `results/report/`.
 
-## Start here
+---
 
-```bash
-cd /scratch/rob498_rob598s002f26_class_root/rob498_rob598s002f26_class/$USER
-git clone https://github.com/gsfeatloc-seasons/gsfeat_greatlakes_env.git
-cd gsfeat_greatlakes_env
-bash setup_shared.sh
-source activate.sh
-```
+## Where everything is
 
-Run `source activate.sh` from this folder in every new shell.
-
-To run GSFeatLoc on the shared splat, which takes about 10 minutes once it starts:
-
-```bash
-bash nclt/run_localize.sh
-```
-
-Your results go in your own `results/` folder.
-
-## Get the team's newest results (Stretch A, B and C)
-
-Already set up before? Do these 3 steps in a terminal on Great Lakes. New here? Do "Start here" above first.
-
-**1. Update your copy** (pulls new scripts and links new results):
-
-```bash
-cd /scratch/rob498_rob598s002f26_class_root/rob498_rob598s002f26_class/$USER/gsfeat_greatlakes_env
-git pull
-bash setup_shared.sh
-source activate.sh
-```
-
-**2. See the numbers.** One command compares every stretch:
-
-```bash
-python nclt/compare_results.py
-```
-
-It explains its own columns at the bottom. For the full table of one stretch, change the letter:
-
-```bash
-python nclt/show_results.py shared_results/stretch_B_2012-08-04
-```
-
-**3. See the pictures.** In https://greatlakes.arc-ts.umich.edu, open **Files**, click **Go To...** and paste:
-
-```
-/scratch/rob498_rob598s002f26_class_root/rob498_rob598s002f26_class/nandann/gsfeat_greatlakes_env/results/gsfeatloc
-```
-
-Open a stretch folder, then `vis/`. Left is the real photo, right is the splat, green lines are matches.
-
-The stretches:
-
-| Stretch | What's there | Summer drives in training |
-|---|---|---|
-| A | Right next to buildings, almost no trees | 1 |
-| B | Mostly buildings, some trees | 4 |
-| C | Buildings with lots of trees | 4 |
-
-To run GSFeatLoc yourself on a stretch, put the letter in front (your results go in your own `results/`):
-
-```bash
-STRETCH=B bash nclt/run_localize.sh
-```
-
-## Where the data is
-
-After `setup_shared.sh`, these are in your folder. They are read-only.
+Shared folder (read-only for teammates). Paste the full path, since the parent folder can't be listed:
+`/scratch/rob498_rob598s002f26_class_root/rob498_rob598s002f26_class/nandann/gsfeat_greatlakes_env`
 
 | What | Where |
 |---|---|
-| **Corrected training photos (summer)** | `data/nclt/stretch_A/dataset/2012-08-04/images/` |
-| Robot masks for those photos | `data/nclt/stretch_A/dataset/2012-08-04/sampling_masks/` |
-| Camera positions and 3D points | `data/nclt/stretch_A/dataset/2012-08-04/sparse/0/` |
-| Train and test photo lists | `data/nclt/stretch_A/dataset/2012-08-04/train_list.txt` and `test_list.txt` |
-| **Corrected test photos** | `data/nclt/stretch_A/queries/SESSION/images/` |
-| True camera position of each test photo | `data/nclt/stretch_A/queries/SESSION/poses.json` |
-| Trained splat | `results/splat/stretch_A_2012-08-04/checkpoint-30000/` |
-| Splat renders beside real photos | `results/splat/stretch_A_2012-08-04/predictions-30000.tar.gz` |
+| **Results summary for the report** | [RESULTS.md](RESULTS.md) |
+| **Final tables and charts** | `results/report/` (see its README) |
+| Report draft (paper-style) | `writeup/draft.md` |
+| Localization results, one folder per run | `results/gsfeatloc/<run>/` (`summary.json`, per-photo `<session>_level<k>.json`, match pictures in `vis/`). Level = starting error: 0 = 1 m, 1 = 3 m (main), 2 = 10 m, 3 = 2 m, 4 = 5 m |
+| Trained splats + their quality (PSNR) | `results/splat/<run>/` (`results-30000.json`) |
+| Bundle-adjustment stats (how far cameras moved) | `results/ba/stretch_<S>_maponly/ba_stats_*.json` |
+| Scene content of every query photo | `results/segmentation/stretch_<S>.json`, example overlays in `examples/` |
+| Map photos, masks, camera poses | `data/nclt/stretch_<S>/dataset/2012-08-04/` |
+| Query photos + true poses | `data/nclt/stretch_<S>/queries/<session>/` |
+| All code | `nclt/` (table below), Slurm jobs in `nclt/jobs/` |
 
-`SESSION` is one of these:
+**Stretches** (parts of the route): **A** next to buildings (map from 1 drive), **B** mostly buildings with some trees
+(4 drives), **C** buildings and many trees (4 drives).
+**Sessions:** `2012-08-04` summer (map + held-out summer queries), `2012-11-04` fall, `2012-02-12` winter (snow).
 
-| Session | Conditions | Used for |
-|---|---|---|
-| 2012-08-04 | Morning, sunny, summer | Training, and summer test photos it never trained on |
-| 2012-11-04 | Morning, cloudy, no leaves | Fall test photos |
-| 2012-02-12 | Midday, sunny, snow | Winter test photos |
+### Reading a run name
 
-All photos are 780 x 1170 with one shared pinhole camera: focal length 400, center (390, 585). Positions are in meters in NCLT's frame, which is the same for every session.
+`results/gsfeatloc/stretch_B_bapc_2012-08-04_superpoint-lg_r2` = stretch **B**, map **bapc**, matcher **SuperPoint+LightGlue**,
+**2 rounds**: the **final setup**. Tags marked *(tried)* belong to approaches we dropped; their code is in `old/`
+(see [old/README.md](old/README.md)), and their results stay in `results/gsfeatloc/` for the report's comparison tables.
 
-## Train your own splat
+| Part | Meaning |
+|---|---|
+| *(no tag)* | Map built on NCLT's own camera poses: the original baseline |
+| `_ba` | *(tried)* Poses fixed by free bundle adjustment. Sharper, but bends the route |
+| `_bap` | *(tried)* Anchored bundle adjustment that also used the summer test photos ("leaky"), kept only for comparison |
+| `_bapc` | Anchored bundle adjustment on **map photos only**. **The clean map we report** |
+| `B1` | *(tried)* Stretch B built from 1 drive instead of 4 (to test whether drives line up) |
+| `_superpoint-lg` | Matcher SuperPoint+LightGlue (final setup). No tag = SuperPoint+SuperGlue (the paper's default, vanilla) |
+| `_aliked-lg`, `_loftr`, `_loftr-640` | *(tried)* Other matchers |
+| `_r1`, `_r2`, `_r3` | 1, 2 or 3 render-match rounds per photo (final setup: 2) |
+| `_smask` | *(tried)* Season-aware matching: matches on trees/grass are dropped |
+| `_app-mean`, `_app-fit` | *(tried)* Splat appearance (brightness) setting. No tag = default |
 
-Give it a new name, so you don't touch the shared one. In `nclt/config.sh`, change `SPLAT_DIR`:
+---
+
+## How it works (and why)
+
+| Step | What it does | Why | Code |
+|---|---|---|---|
+| 1. Prepare data | Picks a stretch of route, downloads NCLT photos + lidar, undistorts photos, masks the robot, writes camera poses | GSFeatLoc needs a splat with metric poses | `nclt/select_stretch.py`, `build_dataset.py`, jobs `1_`–`4_` |
+| 2. Clean the poses | Matches nearby map photos and runs bundle adjustment, softly anchored to NCLT's poses, on map photos only (`bash nclt/run_ba.sh A` → stretch `A_bapc`) | NCLT's camera poses are ~12 cm off, which blurs the splat and misaligns drives. This was the biggest win | `nclt/ba_match.py`, `ba_refine.py`, `run_ba.sh` |
+| 3. Train the splat | gsplat through NerfBaselines, 30k steps | The map GSFeatLoc renders from | job `5_train_splat.sbatch` |
+| 4. Localize | GSFeatLoc on every query photo, from 5 sizes of starting error (1, 2, 3, 5, 10 m); final setup = LightGlue + 2 rounds | The experiment | `nclt/localize.py`, `matchers.py`, job `6_localize.sbatch` |
+| 5. Analyse | Tables, charts, scene-content segmentation and statistics | Turns runs into report numbers | `nclt/final_table.py`, `make_figures.py`, `segment_queries.py`, `scene_content.py` |
+
+Smaller helpers: `compare_results.py` (quick table of all runs), `show_results.py` (one run in full), `config.sh`
+(shared settings), `stretch_*.json` (stretch definitions), `export_ply.py` (export a splat for a viewer).
+Approaches we tried and dropped (VGGT poses, other matchers, appearance codes, season-aware matching, ...) are in
+[`old/`](old/README.md), each with why we stopped.
+
+---
+
+## Get set up (teammates, once)
 
 ```bash
-SPLAT_DIR="results/splat/my_splat"
+cd /scratch/rob498_rob598s002f26_class_root/rob498_rob598s002f26_class/$USER
+git clone https://github.com/gsfeatloc-seasons/gsfeat_greatlakes_env.git   # first time only
+cd gsfeat_greatlakes_env
+git pull
+bash setup_shared.sh        # links the shared environment, data and splats (nothing is copied)
+source activate.sh          # in every new terminal
 ```
 
 Then:
 
 ```bash
-bash nclt/run_localize.sh
+python nclt/compare_results.py                                   # every run, one table (start 3 m; --level 0 for 1 m)
+python nclt/show_results.py shared_results/stretch_A_bapc_2012-08-04_superpoint-lg_r2   # final setup, in full
+python nclt/final_table.py                                       # rebuild the report tables
 ```
 
-This trains on the shared summer photos (about 30 minutes), then runs GSFeatLoc on your splat. To also keep its results apart, change `RESULTS_DIR` the same way.
+**Pictures without a terminal:** <https://greatlakes.arc-ts.umich.edu> → **Files** → **Go To...** → paste the shared
+folder path above, then open `results/report/` or `results/gsfeatloc/<run>/vis/`. In match pictures the left is the
+real photo, the right is the splat render, green lines are accepted matches. No lines = the photo failed.
 
-To change training settings, edit `nclt/jobs/5_train_splat.sbatch`. Use `gsplat` through NerfBaselines, because GSFeatLoc needs depth.
+## Run things yourself
 
-## Check progress
+Anything with a GPU goes through Slurm. Your own runs land in your own `results/`.
 
 ```bash
-squeue -u $USER
+STRETCH=A sbatch nclt/jobs/6_localize.sbatch                                   # vanilla, on a shared splat
+STRETCH=A_bapc MATCHER=superpoint-lg ROUNDS=2 sbatch nclt/jobs/6_localize.sbatch # final setup
+squeue -u $USER                                                       # check jobs (don't use watch)
 ```
 
-- `PENDING`: waiting for its turn
-- `RUNNING`: working now
-- Nothing listed: finished or failed
+Logs are in `logs/`; a finished localization log ends with `PIPELINE COMPLETE`.
 
-See how your jobs ended:
+## Good to know
 
-```bash
-sacct -X -S today --format=JobName%20,State,Elapsed
-```
-
-Each job writes a log to `logs/`. To read the newest one:
-
-```bash
-tail -n 20 "logs/$(ls -t logs | head -1)"
-```
-
-The GSFeatLoc log ends with `PIPELINE COMPLETE` when everything worked.
-
-Run anything that needs a GPU through Slurm, not on the login node. Don't use `watch` on `squeue`, because the cluster rules don't allow it.
-
-## See the results
-
-```bash
-python nclt/show_results.py
-```
-
-If you changed `RESULTS_DIR`, add that folder to the end of the command.
-
-| What | Where |
-|---|---|
-| Pictures of the matches | `results/gsfeatloc/stretch_A_2012-08-04/vis/` |
-| Results as data | `results/gsfeatloc/stretch_A_2012-08-04/summary.json` |
-| Results for every photo | `results/gsfeatloc/stretch_A_2012-08-04/SESSION_levelN.json` |
-
-In the per-photo files, level 0, 1 and 2 are the three starting errors below.
-
-### Reading the table
-
-GSFeatLoc starts from a wrong camera position, and we measure how close it gets to the true one. For example, `start 3m 15deg` means 95% of starting positions are within 3 m and 15 degrees.
-
-| Column | Meaning |
-|---|---|
-| Failed | Photos with too few good matches. These stay at their starting position |
-| Start (m) | Typical position error before GSFeatLoc |
-| Final (m) | Typical position error after GSFeatLoc. Lower is better |
-| Final deg | Typical rotation error after GSFeatLoc. Lower is better |
-| <0.25m | Photos within 0.25 m and 2 degrees |
-| <0.5m | Photos within 0.5 m and 5 degrees |
-| <1m | Photos within 1 m and 10 degrees |
-
-"Typical" means the median. Failed photos are included in every column.
-
-With the shared splat, you should get these numbers:
-
-```
-Run                                 Failed  Start (m)  Final (m) Final deg    <0.25m     <0.5m       <1m
-2012-08-04 start 1m 5deg               24%       0.34       0.31       1.3       35%       77%       97%
-2012-08-04 start 3m 15deg              36%       1.03       0.78       2.0       14%       36%       57%
-2012-08-04 start 10m 30deg             58%       3.02       2.56       6.1        7%       17%       27%
-2012-11-04 start 1m 5deg               46%       0.34       0.39       2.3       13%       63%       94%
-2012-11-04 start 3m 15deg              57%       1.03       0.90       3.6        4%       21%       48%
-2012-11-04 start 10m 30deg             78%       3.03       2.80       7.3        0%        9%       19%
-2012-02-12 start 1m 5deg               58%       0.33       0.41       2.1       15%       58%       89%
-2012-02-12 start 3m 15deg              66%       1.02       0.95       3.8        5%       22%       46%
-2012-02-12 start 10m 30deg             79%       3.40       3.40       7.5        1%        8%       17%
-```
-
-### Viewing images in your browser
-
-1. Open https://greatlakes.arc-ts.umich.edu and go to **Files**.
-2. Click **Go To...** and enter:
-   ```
-   /scratch/rob498_rob598s002f26_class_root/rob498_rob598s002f26_class/YOUR_UNIQNAME/gsfeat_greatlakes_env
-   ```
-3. Open `results/gsfeatloc/stretch_A_2012-08-04/vis/`.
-
-Each picture shows the real photo on the left and the splat render on the right. Green lines are accepted matches, and every third one is drawn. No lines means the photo failed.
-
-## Rebuild everything from scratch
-
-You only need this to use a different stretch of campus or different sessions, or if the shared folder is gone. Don't run `setup_shared.sh` first. It needs its own 29 GB and about 92,000 files, and the class shares a limit of about 1 million files:
-
-```bash
-scratch-quota rob498_rob598s002f26_class_root
-```
-
-Install, then wait for `SETUP COMPLETE` at the end of `setup-*.log`:
-
-```bash
-sbatch setup_greatlakes.sbatch
-```
-
-Run all 6 steps, which takes about 1.5 to 2 hours plus queue time:
-
-```bash
-bash nclt/run_all.sh
-```
-
-To use other sessions, edit `SESSIONS` in `nclt/config.sh`. The first one trains the splat.
-
-To check an install, run `sbatch scripts/check_env.sbatch`. It should end with `ALL CHECKS PASSED` in `check-*.log`.
+- The class storage has a shared limit of ~1 million **files**. Don't `pip install` into this folder or copy datasets.
+  Check with `scratch-quota rob498_rob598s002f26_class_root`.
+- The raw camera files (`data/nclt/stretch_<S>/images`) were moved to another allocation to save space. They are only
+  needed to rebuild a dataset from scratch, never for results.
+- Rebuilding everything from scratch (rarely needed): `sbatch setup_greatlakes.sbatch`, then `bash nclt/run_all.sh`.

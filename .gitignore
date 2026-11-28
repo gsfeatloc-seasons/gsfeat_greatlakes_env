@@ -9,3 +9,6 @@ setup-*.log
 check-*.log
 smoke-*.log
 shared_results
+shared_report
+PLAN.md
+old/backups

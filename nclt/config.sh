@@ -6,11 +6,11 @@ NCLT_URL="https://s3.us-east-2.amazonaws.com/nclt.perl.engin.umich.edu"
 STRETCH="${STRETCH:-A}"
 export STRETCH_DIR="data/nclt/stretch_$STRETCH"
 
-# Splat method. Pick another one per run:  METHOD=wild-gaussians bash nclt/run_localize.sh
+# Splat method (the project uses gsplat; the hook for other methods was never used, see old/README.md).
 METHOD="${METHOD:-gsplat}"
 if [ "$METHOD" = gsplat ]; then
     NAME="stretch_${STRETCH}_$MAP_SESSION"
-    # gsplat lives in the main environment. Other methods run in their own (see nclt/jobs/install_method.sbatch).
+    # gsplat lives in the main environment. Other methods would run in their own (old/nclt/jobs/install_method.sbatch).
     NB_BACKEND=python
 else
     NAME="stretch_${STRETCH}_${MAP_SESSION}_$METHOD"

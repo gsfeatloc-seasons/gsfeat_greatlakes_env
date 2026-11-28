@@ -1,25 +1,28 @@
-"""Prints a GSFeatLoc NCLT summary.json as a table.
+"""Prints one GSFeatLoc run as a table: every session x starting-guess level, scored like the report.
 
 Usage: python nclt/show_results.py [results folder]
+Success = a pose is returned AND it is within 0.5 m and 5 deg (fine: 0.25 m and 2 deg). "Do nothing" = starting
+guesses already within 0.5 m / 5 deg. Median error is over successful photos. [lo-hi] = 95% moment bootstrap.
 """
 import json
 import sys
 from pathlib import Path
 
-folder = Path(sys.argv[1] if len(sys.argv) > 1 else "results/gsfeatloc/stretch_A_2012-08-04")
-summary = json.loads((folder / "summary.json").read_text())
+sys.path.insert(0, str(Path(__file__).parent))
+from final_table import LEVELS, SEASONS, SWEEP_ORDER, score  # noqa: E402
 
-columns = "{:<34}{:>8}{:>11}{:>11}{:>10}{:>10}{:>10}{:>10}"
-print(columns.format("Run", "Failed", "Start (m)", "Final (m)", "Final deg", "<0.25m", "<0.5m", "<1m"))
-for run, r in summary.items():
-    print(columns.format(
-        run,
-        f"{r['failed_pct']:.0f}%",
-        f"{r['median_start_m']:.2f}",
-        f"{r['median_m']:.2f}",
-        f"{r['median_deg']:.1f}",
-        f"{r['within_0.25m_2deg_pct']:.0f}%",
-        f"{r['within_0.5m_5deg_pct']:.0f}%",
-        f"{r['within_1.0m_10deg_pct']:.0f}%",
-    ))
-print("\nStart, Final and Final deg are medians. The last three columns also require 2, 5 and 10 degrees.")
+folder = Path(sys.argv[1] if len(sys.argv) > 1 else "results/gsfeatloc/stretch_A_bapc_2012-08-04_superpoint-lg_r2")
+print(f"{folder}\n")
+row = "{:<8}{:<9}{:>8}{:>11}{:>16}{:>8}{:>10}{:>9}{:>9}"
+print(row.format("Season", "Start", "Photos", "Do nothing", "Success", "Fine", "Median m", "Median °", "s/photo"))
+for session, season in SEASONS.items():
+    for level in SWEEP_ORDER:
+        path = folder / f"{session}_level{level}.json"
+        if not path.is_file():
+            continue
+        s = score(json.loads(path.read_text()))
+        lo, hi = s["success_ci"]
+        print(row.format(season, LEVELS[level], s["photos"], f"{s['do_nothing']:.0f}%",
+                         f"{s['success']:.0f}% [{lo:.0f}-{hi:.0f}]", f"{s['fine']:.0f}%",
+                         f"{s['median_m']:.2f}", f"{s['median_deg']:.1f}", f"{s['seconds']:.2f}"))
+print("\nSuccess = pose returned AND within 0.5 m and 5°. Fine = within 0.25 m and 2°. Medians are over successes.")

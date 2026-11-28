@@ -17,7 +17,7 @@ ln -sfn "$SHARED/.mamba" .mamba
 ln -sfn "$SHARED/third_party" third_party
 ln -sfn "$SHARED/data" data
 mkdir -p logs results/splat
-# Every trained splat in the shared folder (Stretch A, B, C, and other methods). Run this again to pick up new ones.
+# Every trained splat in the shared folder (original and clean maps for A, B, C). Run this again to pick up new ones.
 for splat in "$SHARED"/results/splat/*/; do
     target="results/splat/$(basename "$splat")"
     # Never touch a splat you trained yourself with the same name.
@@ -26,9 +26,11 @@ for splat in "$SHARED"/results/splat/*/; do
 done
 # The owner's GSFeatLoc results, read-only. Your own runs still go in results/gsfeatloc/.
 ln -sfn "$SHARED/results/gsfeatloc" shared_results
+# The report tables and charts (results/report), read-only.
+ln -sfn "$SHARED/results/report" shared_report
 
 echo "Linked splats: $(ls results/splat | tr '\n' ' ')"
-echo "Shared results: shared_results/"
+echo "Shared results: shared_results/   Report tables and charts: shared_report/"
 echo "Done. Next:"
 echo "  source activate.sh"
 echo "  bash nclt/run_localize.sh"

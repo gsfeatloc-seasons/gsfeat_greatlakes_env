@@ -33,6 +33,13 @@ if [ ! -d third_party/gsplat/.git ]; then
     git -C third_party/gsplat submodule update --init --recursive
 fi
 
+echo "==> Fetching VGGT"
+# VGGT (feed-forward 3D foundation model), for building sharper splats. No releases, so pinned to a commit.
+if [ ! -d third_party/vggt/.git ]; then
+    git clone -q https://github.com/facebookresearch/vggt.git third_party/vggt
+    git -C third_party/vggt checkout -q a288dd0f14786c93483e45524328726ab7b1b4ce
+fi
+
 echo "==> Installing Python packages"
 pip install torch==2.3.0 torchvision==0.18.0 numpy==1.24.4 \
     --index-url https://download.pytorch.org/whl/cu118
@@ -47,6 +54,8 @@ pip install opencv-python-headless==4.10.0.84 \
     Pillow==11.1.0 matplotlib==3.9.4 tensorboard==2.18.0 scipy==1.13.1 \
     sympy kornia==0.8.1 loguru
 pip install --no-deps nerfbaselines==1.2.9 superpoint_superglue_deployment==0.0.3
+# LightGlue, for the matcher comparison (nclt/matchers.py). Pinned to a commit because it has no releases.
+pip install --no-deps "lightglue @ git+https://github.com/cvg/LightGlue.git@5a650c444718caffc2669dc0094cde908f42dd73"
 
 # NerfBaselines 1.2.9 loads masks as H x W, but its gsplat code multiplies them with H x W x 3 images.
 GSPLAT_METHOD="$(python -c 'import site; print(site.getsitepackages()[0])')/nerfbaselines/methods/gsplat.py"
@@ -63,6 +72,10 @@ ln -sf "$CC" "$CONDA_PREFIX/bin/gcc"
 ln -sf "$CXX" "$CONDA_PREFIX/bin/g++"
 export CPATH="$CONDA_PREFIX/x86_64-conda-linux-gnu/sysroot/usr/include${CPATH:+:$CPATH}"
 (cd third_party/gsplat && MAX_JOBS="${SLURM_CPUS_PER_TASK:-8}" pip install -e . --use-pep517 --no-build-isolation)
+
+# VGGT. Its pinned torch and numpy versions are only suggestions, and it runs on the ones above.
+pip install einops==0.8.0 safetensors==0.4.5 huggingface_hub==0.26.2
+pip install --no-deps -e third_party/vggt
 
 # NerfBaselines imports modules from gsplat's examples folder.
 SITE_PACKAGES="$(python -c 'import site; print(site.getsitepackages()[0])')"

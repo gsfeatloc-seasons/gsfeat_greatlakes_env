@@ -1,43 +1,40 @@
-"""Compares GSFeatLoc results across stretches and methods in one short table.
+"""Compares every GSFeatLoc run in one short table, scored like the report.
 
-Usage: python nclt/compare_results.py [results folder]
+Usage: python nclt/compare_results.py [results folder] [--level K]
 Uses shared_results/ if it exists (the team's shared runs), otherwise results/gsfeatloc/.
+Level K: 0 = 1 m, 1 = 3 m / 15 deg (main, default), 2 = 10 m, 3 = 2 m, 4 = 5 m.
 """
+import argparse
 import json
 import sys
 from pathlib import Path
 
-SEASONS = {"2012-08-04": "summer", "2012-11-04": "fall", "2012-02-12": "winter"}
-LEVEL = "start 1m 5deg"
+sys.path.insert(0, str(Path(__file__).parent))
+from final_table import LEVELS, MAIN_LEVEL, SEASONS, score  # noqa: E402
 
-if len(sys.argv) > 1:
-    root = Path(sys.argv[1])
-else:
-    root = Path("shared_results") if Path("shared_results").is_dir() else Path("results/gsfeatloc")
+parser = argparse.ArgumentParser()
+parser.add_argument("root", nargs="?")
+parser.add_argument("--level", type=int, default=MAIN_LEVEL)
+args = parser.parse_args()
+root = Path(args.root) if args.root else (Path("shared_results") if Path("shared_results").is_dir() else Path("results/gsfeatloc"))
 
-runs = sorted(p for p in root.iterdir() if (p / "summary.json").is_file())
+runs = sorted(p for p in root.iterdir() if p.is_dir() and any(p.glob(f"*_level{args.level}.json")))
 if not runs:
-    sys.exit(f"No results in {root}/ yet.")
+    sys.exit(f"No results at level {args.level} in {root}/ yet.")
 
-print(f"Results from {root}/, starting guess about 1 m and 5 degrees off.\n")
-row = "{:<34}{:<8}{:>8}{:>16}{:>21}"
-print(row.format("Run", "Season", "Worked", "Typical error", "Very close (<25cm)"))
-print(row.format("", "", "", "", "before -> after"))
+print(f"Results from {root}/, starting guess {LEVELS[args.level]} off.\n")
+row = "{:<50}{:<8}{:>9}{:>16}{:>15}"
+print(row.format("Run", "Season", "Success", "Typical error", "Do nothing"))
 for run in runs:
-    summary = json.loads((run / "summary.json").read_text())
     for session, season in SEASONS.items():
-        r = summary.get(f"{session} {LEVEL}")
-        if r is None:
+        path = run / f"{session}_level{args.level}.json"
+        if not path.is_file():
             continue
-        print(row.format(
-            run.name, season,
-            f"{100 - r['failed_pct']:.0f}%",
-            f"{r['median_m']:.2f} m",
-            f"{r['start_within_0.25m_2deg_pct']:.0f}% -> {r['within_0.25m_2deg_pct']:.0f}%",
-        ))
+        s = score(json.loads(path.read_text()))
+        print(row.format(run.name, season, f"{s['success']:.0f}%", f"{s['median_m']:.2f} m", f"{s['do_nothing']:.0f}%"))
     print()
 
-print("Worked:        photos where GSFeatLoc found enough matches. Higher is better.")
-print("Typical error: median distance from the true position after GSFeatLoc. Lower is better.")
-print("Very close:    photos within 25 cm and 2 degrees, before and after GSFeatLoc. A bigger jump is better.")
-print("\nFull tables for one run:  python nclt/show_results.py " + str(root / "RUN_NAME"))
+print("Success:       a pose is returned AND it is within 0.5 m and 5° of the truth. Higher is better.")
+print("Typical error: median distance from the true position, over the photos that succeeded.")
+print("Do nothing:    starting guesses that were already within 0.5 m and 5° (the bar to beat).")
+print("\nFull table for one run:  python nclt/show_results.py " + str(root / "RUN_NAME"))
