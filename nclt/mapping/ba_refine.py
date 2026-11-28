@@ -9,7 +9,7 @@
 With --map_only (S1, leak-free), only map photos (train_list.txt) are triangulated and adjusted. Test photos
 are taken out of the problem and keep their NCLT pose in the output (nerfbaselines still needs them for its PSNR split).
 
-Usage (COLMAP env): .mamba/colmap/bin/python nclt/ba_refine.py --dataset data/nclt/stretch_A/dataset/2012-08-04 \
+Usage (COLMAP env): .mamba/colmap/bin/python nclt/mapping/ba_refine.py --dataset data/nclt/stretch_A/dataset/2012-08-04 \
                         --matches results/ba/stretch_A --output data/nclt/stretch_A_ba/dataset/2012-08-04
 """
 import argparse

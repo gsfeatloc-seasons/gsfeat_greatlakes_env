@@ -2,7 +2,6 @@
 # Streams one session's image archive and keeps only the photos from the stretch.
 # run_all.sh submits this as an array, with one task per session.
 #SBATCH --job-name=nclt-2-images
-#SBATCH --account=rob498_rob598s002f26_class
 #SBATCH --partition=standard
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=6G
@@ -31,4 +30,4 @@ if [ ${#PAIRS[@]} -eq 0 ]; then
 fi
 
 curl -sS --fail "$NCLT_URL/images/${SESSION}_lb3.tar.gz" | gzip -dc | \
-    python -u nclt/extract_images.py "${PAIRS[@]}"
+    python -u nclt/data_prep/extract_images.py "${PAIRS[@]}"

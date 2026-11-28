@@ -6,7 +6,7 @@ get paired too, which is what lets bundle adjustment line the drives up.
 Features: SuperPoint + LightGlue (the best matcher in T2). Keypoints on the robot mask are dropped.
 
 With --map_only, only map photos (train_list.txt) are used, so test photos never touch the map (S1, leak-free).
-Usage: python nclt/ba_match.py --dataset data/nclt/stretch_A/dataset/2012-08-04 --output results/ba/stretch_A_maponly --map_only
+Usage: python nclt/mapping/ba_match.py --dataset data/nclt/stretch_A/dataset/2012-08-04 --output results/ba/stretch_A_maponly --map_only
 Writes pairs.txt, keypoints.npz (name -> N x 2, pixel centres at 0) and matches.npz ("a|b" -> M x 2).
 """
 import argparse

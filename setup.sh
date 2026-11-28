@@ -54,7 +54,7 @@ pip install opencv-python-headless==4.10.0.84 \
     Pillow==11.1.0 matplotlib==3.9.4 tensorboard==2.18.0 scipy==1.13.1 \
     sympy kornia==0.8.1 loguru
 pip install --no-deps nerfbaselines==1.2.9 superpoint_superglue_deployment==0.0.3
-# LightGlue, for the matcher comparison (nclt/matchers.py). Pinned to a commit because it has no releases.
+# LightGlue, for the matcher comparison (nclt/localize/matchers.py). Pinned to a commit because it has no releases.
 pip install --no-deps "lightglue @ git+https://github.com/cvg/LightGlue.git@5a650c444718caffc2669dc0094cde908f42dd73"
 
 # NerfBaselines 1.2.9 loads masks as H x W, but its gsplat code multiplies them with H x W x 3 images.

@@ -1,7 +1,7 @@
-"""Final figures for the report (PLAN.md W7). Same success rule and runs as nclt/final_table.py.
+"""Final figures for the report (PLAN.md W7). Same success rule and runs as nclt/analysis/final_table.py.
 
-Usage: python nclt/make_figures.py
-Writes results/report/figures/:
+Usage: python nclt/analysis/make_figures.py
+Writes results/report/figures/ (and a copy in writeup/figures/ for the draft):
   fig1_ladder.png       success per improvement step (the ablation ladder), start 3 m / 15°
   fig2_start_error.png  success vs size of the starting-guess error, vanilla vs final setup, with "do nothing"
   fig3_failures.png     why photos fail (success / wrong answer / PnP fails / too few matches), vanilla vs final
@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from final_table import LEVELS, MAIN_LEVEL, SEASONS, STRETCHES, load, score  # noqa: E402
 
 OUT = Path("results/report/figures")
+WRITEUP = Path("writeup/figures")
 CONTENT = {"A": "A: next to buildings", "B": "B: mostly buildings", "C": "C: buildings + many trees"}
 VANILLA = "stretch_{S}_2012-08-04"
 FINAL = "stretch_{S}_bapc_2012-08-04_superpoint-lg_r2"
@@ -202,7 +203,7 @@ def wilson(k, n, z=1.96):
 def fig5_trees():
     path = Path("results/report/scene_content.csv")
     if not path.is_file():
-        print("skip fig5: run nclt/scene_content.py first")
+        print("skip fig5: run nclt/analysis/scene_content.py first")
         return
     rows = list(csv.DictReader(path.open()))
     labels = ["fewest", "middle", "most"]
@@ -272,7 +273,12 @@ def main():
     for f in (fig1_ladder, fig2_start_error, fig3_failures, fig4_error_curve, fig5_trees, fig6_examples):
         f()
         print("done", f.__name__)
-    print(f"Figures in {OUT}/")
+    # A copy next to the write-up, so writeup/draft.md shows the charts on GitHub (results/ is not in git).
+    import shutil
+    WRITEUP.mkdir(parents=True, exist_ok=True)
+    for png in OUT.glob("fig*.png"):
+        shutil.copy2(png, WRITEUP / png.name)
+    print(f"Figures in {OUT}/ and {WRITEUP}/")
 
 
 if __name__ == "__main__":

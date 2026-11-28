@@ -2,7 +2,6 @@
 # Builds the separate environment a splat method needs. gsplat doesn't need this.
 # Usage:  METHOD=wild-gaussians sbatch nclt/jobs/install_method.sbatch
 #SBATCH --job-name=nclt-install-method
-#SBATCH --account=rob498_rob598s002f26_class
 #SBATCH --partition=gpu
 #SBATCH --gpus=1
 #SBATCH --cpus-per-task=8

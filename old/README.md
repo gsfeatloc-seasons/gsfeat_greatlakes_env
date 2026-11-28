@@ -36,5 +36,5 @@ unless noted. Result folders stay in `results/gsfeatloc/` (not in git), because 
 ```bash
 source activate.sh
 STRETCH=A_bapc MATCHER=superpoint-lg SEASON_MASK=1 ROUNDS=2 sbatch old/nclt/jobs/6_localize_all_options.sbatch
-python nclt/show_results.py results/gsfeatloc/stretch_A_bapc_2012-08-04_superpoint-lg_smask_r2
+python nclt/analysis/show_results.py results/gsfeatloc/stretch_A_bapc_2012-08-04_superpoint-lg_smask_r2
 ```

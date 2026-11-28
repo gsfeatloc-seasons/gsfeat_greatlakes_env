@@ -18,4 +18,4 @@ localize=$(sbatch --parsable --kill-on-invalid-dep=yes --dependency="afterok:$tr
 echo "Submitted 6 steps. The last job is $localize."
 echo "Check progress:  squeue -u \$USER"
 echo "Logs are in:     logs/"
-echo "See results:     python nclt/show_results.py"
+echo "See results:     python nclt/analysis/show_results.py"

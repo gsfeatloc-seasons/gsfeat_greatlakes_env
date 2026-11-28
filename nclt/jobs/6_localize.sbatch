@@ -6,7 +6,6 @@
 # Only some start levels:  LOC_LEVELS="1" sbatch ...   (index into LEVELS in localize.py: 0 = 1 m, 1 = 3 m, 2 = 10 m, 3 = 2 m, 4 = 5 m)
 # Quick test:              MAX_PHOTOS=20 TEST_OUT=results/test_x LOC_LEVELS=1 ONLY_SESSIONS=2012-02-12 sbatch ...
 #SBATCH --job-name=nclt-6-localize
-#SBATCH --account=rob498_rob598s002f26_class
 #SBATCH --partition=gpu
 #SBATCH --gpus=1
 #SBATCH --cpus-per-task=4
@@ -27,14 +26,14 @@ export MPLBACKEND=Agg
 
 for session in $SESSIONS; do
     if [ ! -f "$STRETCH_DIR/queries/$session/poses.json" ]; then
-        python -u nclt/build_dataset.py --stage queries --session "$session"
+        python -u nclt/data_prep/build_dataset.py --stage queries --session "$session"
     fi
 done
 
-python -u nclt/localize.py --checkpoint "$(latest_checkpoint)" --backend "$NB_BACKEND" --sessions $SESSIONS --output "$RESULTS_DIR" --rounds "${ROUNDS:-1}" --matcher "$MATCHER" ${LOC_LEVELS:+--levels $LOC_LEVELS} ${MAX_PHOTOS:+--max_photos $MAX_PHOTOS}
+python -u nclt/localize/localize.py --checkpoint "$(latest_checkpoint)" --backend "$NB_BACKEND" --sessions $SESSIONS --output "$RESULTS_DIR" --rounds "${ROUNDS:-1}" --matcher "$MATCHER" ${LOC_LEVELS:+--levels $LOC_LEVELS} ${MAX_PHOTOS:+--max_photos $MAX_PHOTOS}
 if [ "${ROUNDS:-1}" = 1 ]; then
-    python nclt/show_results.py "$RESULTS_DIR"
+    python nclt/analysis/show_results.py "$RESULTS_DIR"
 else
-    for k in $(seq 1 "$ROUNDS"); do python nclt/show_results.py "${RESULTS_DIR}_r$k"; done
+    for k in $(seq 1 "$ROUNDS"); do python nclt/analysis/show_results.py "${RESULTS_DIR}_r$k"; done
 fi
 echo "PIPELINE COMPLETE"

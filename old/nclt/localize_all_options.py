@@ -5,7 +5,7 @@ Differences from upstream gsfeatloc_cli.py, needed for outdoor, metric scenes:
 - matches on sky, the robot, or invalid depth are removed before PnP
 - RANSAC runs 1000 iterations
 - a failed frame is recorded as failed, and still scored at its starting pose
-- --matcher picks the feature matcher (nclt/matchers.py). The default is GSFeatLoc's SuperPoint + SuperGlue
+- --matcher picks the feature matcher (nclt/localize/matchers.py). The default is GSFeatLoc's SuperPoint + SuperGlue
 - --season_mask DIR (PLAN.md W5): drop matches whose query pixel is vegetation or terrain (masks from
   segment_queries.py --masks_only). If fewer than SEASON_MIN_KEEP matches would remain, all are kept
 - --levels picks which starting-error levels to run (default all); other levels' files are kept
@@ -195,7 +195,7 @@ def main():
     parser.add_argument("--output", required=True)
     parser.add_argument("--backend", default="python", help="python for gsplat, conda for methods with their own environment")
     parser.add_argument("--rounds", type=int, default=1, help="render-match-solve rounds per photo")
-    parser.add_argument("--matcher", default="spsg", choices=sorted(MATCHERS), help="see nclt/matchers.py")
+    parser.add_argument("--matcher", default="spsg", choices=sorted(MATCHERS), help="see nclt/localize/matchers.py")
     parser.add_argument("--appearance", default="zero", choices=["zero", "mean", "fit"], help="appearance code per render, see top of file")
     parser.add_argument("--levels", type=int, nargs="+", default=list(range(len(LEVELS))),
                         help="starting-error levels to run (index into LEVELS). Others keep their existing files")

@@ -7,7 +7,6 @@
 # Another matcher:         MATCHER=superpoint-lg sbatch nclt/jobs/6_localize.sbatch   (results get a _<matcher> suffix)
 # Prepares test photos for each session, runs GSFeatLoc on the splat, and prints the results.
 #SBATCH --job-name=nclt-6-localize
-#SBATCH --account=rob498_rob598s002f26_class
 #SBATCH --partition=gpu
 #SBATCH --gpus=1
 #SBATCH --cpus-per-task=4
@@ -26,7 +25,7 @@ APPEARANCE="${APPEARANCE:-zero}"
 [ -n "$SEASON_MASK" ] && RESULTS_DIR="${RESULTS_DIR}_smask"
 [ -n "$TEST_OUT" ] && RESULTS_DIR="$TEST_OUT"
 SESSIONS="${ONLY_SESSIONS:-$SESSIONS}"
-# Extra packages go to node-local /tmp, not the class storage (it is near its file-count limit).
+# Extra packages go to node-local /tmp, not the shared storage (it is near its file-count limit).
 PIP_EXTRA=""
 [ "$MATCHER" = roma ] && PIP_EXTRA="romatch==0.1.2"
 if [ -n "$PIP_EXTRA" ]; then
@@ -40,14 +39,14 @@ export MPLBACKEND=Agg
 
 for session in $SESSIONS; do
     if [ ! -f "$STRETCH_DIR/queries/$session/poses.json" ]; then
-        python -u nclt/build_dataset.py --stage queries --session "$session"
+        python -u nclt/data_prep/build_dataset.py --stage queries --session "$session"
     fi
 done
 
 python -u old/nclt/localize_all_options.py --checkpoint "$(latest_checkpoint)" --backend "$NB_BACKEND" --sessions $SESSIONS --output "$RESULTS_DIR" --rounds "${ROUNDS:-1}" --matcher "$MATCHER" --appearance "$APPEARANCE" ${LOC_LEVELS:+--levels $LOC_LEVELS} ${SEASON_MASK:+--season_mask results/segmentation/masks} ${MAX_PHOTOS:+--max_photos $MAX_PHOTOS}
 if [ "${ROUNDS:-1}" = 1 ]; then
-    python nclt/show_results.py "$RESULTS_DIR"
+    python nclt/analysis/show_results.py "$RESULTS_DIR"
 else
-    for k in $(seq 1 "$ROUNDS"); do python nclt/show_results.py "${RESULTS_DIR}_r$k"; done
+    for k in $(seq 1 "$ROUNDS"); do python nclt/analysis/show_results.py "${RESULTS_DIR}_r$k"; done
 fi
 echo "PIPELINE COMPLETE"

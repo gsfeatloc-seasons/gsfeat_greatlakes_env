@@ -2,7 +2,6 @@
 # Re-runs the environment check without reinstalling. Submit from the repo folder:
 #   sbatch scripts/check_env.sbatch
 #SBATCH --job-name=gsfeatloc-check
-#SBATCH --account=rob498_rob598s002f26_class
 #SBATCH --partition=gpu
 #SBATCH --gpus=1
 #SBATCH --cpus-per-task=4

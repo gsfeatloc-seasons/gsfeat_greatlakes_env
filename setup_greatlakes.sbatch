@@ -1,6 +1,5 @@
 #!/bin/bash
 #SBATCH --job-name=gsfeatloc-setup
-#SBATCH --account=rob498_rob598s002f26_class
 #SBATCH --partition=gpu
 #SBATCH --gpus=1
 #SBATCH --cpus-per-task=8

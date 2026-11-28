@@ -1,6 +1,6 @@
 """Prints a GSFeatLoc NCLT summary.json as a table.
 
-Usage: python nclt/show_results.py [results folder]
+Usage: python nclt/analysis/show_results.py [results folder]
 """
 import json
 import sys

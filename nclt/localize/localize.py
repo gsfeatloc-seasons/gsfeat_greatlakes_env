@@ -5,7 +5,7 @@ Differences from upstream gsfeatloc_cli.py, needed for outdoor, metric scenes:
 - matches on sky, the robot, or invalid depth are removed before PnP
 - RANSAC runs 1000 iterations
 - a failed photo is recorded as failed (and keeps its starting pose in the record); the analysis counts it as a failure
-- --matcher picks the feature matcher (nclt/matchers.py). The default is GSFeatLoc's SuperPoint + SuperGlue;
+- --matcher picks the feature matcher (nclt/localize/matchers.py). The default is GSFeatLoc's SuperPoint + SuperGlue;
   the final setup uses superpoint-lg (SuperPoint + LightGlue)
 - with --rounds N, it renders again from each new pose and repeats, N times in all. Results after
   every round k go to <output>_r<k>, so one run gives 1, 2, ..., N rounds side by side (final setup: 2 rounds)
@@ -165,7 +165,7 @@ def main():
     parser.add_argument("--output", required=True)
     parser.add_argument("--backend", default="python", help="python for gsplat, conda for methods with their own environment")
     parser.add_argument("--rounds", type=int, default=1, help="render-match-solve rounds per photo")
-    parser.add_argument("--matcher", default="spsg", choices=sorted(MATCHERS), help="see nclt/matchers.py")
+    parser.add_argument("--matcher", default="spsg", choices=sorted(MATCHERS), help="see nclt/localize/matchers.py")
     parser.add_argument("--levels", type=int, nargs="+", default=list(range(len(LEVELS))),
                         help="starting-error levels to run (index into LEVELS). Others keep their existing files")
     parser.add_argument("--max_photos", type=int, help="for quick tests: only this many photos per session, evenly spaced")

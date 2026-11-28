@@ -1,6 +1,6 @@
 """Prints one GSFeatLoc run as a table: every session x starting-guess level, scored like the report.
 
-Usage: python nclt/show_results.py [results folder]
+Usage: python nclt/analysis/show_results.py [results folder]
 Success = a pose is returned AND it is within 0.5 m and 5 deg (fine: 0.25 m and 2 deg). "Do nothing" = starting
 guesses already within 0.5 m / 5 deg. Median error is over successful photos. [lo-hi] = 95% moment bootstrap.
 """

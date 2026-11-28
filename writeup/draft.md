@@ -1,7 +1,7 @@
 # GSFeatLoc on a Real Robot Across Seasons: What Limits Gaussian-Splat Visual Localization Outdoors?
 
 *Draft, 2026-11-28. All runs are finished; every number below comes from `results/report/` (tables) and
-`results/report/figures/` (charts), made by `nclt/final_table.py`, `nclt/scene_content.py` and `nclt/make_figures.py`.*
+`results/report/figures/` (charts), made by `nclt/analysis/final_table.py`, `nclt/analysis/scene_content.py` and `nclt/analysis/make_figures.py`.*
 
 ---
 
@@ -58,8 +58,9 @@ T₀; (2) match query and render (SuperPoint + SuperGlue by default); (3) lift e
 rendered depth and T₀; (4) PnP inside RANSAC. One shot by default; if too few correspondences remain, it returns T₀.
 Starting poses are sampled around ground truth so that 95 % of errors fall within Δp, Δθ.
 
-**Related work.** Photometric inversion of NeRF / 3DGS (iNeRF and successors); feature-based localization against
-structure-from-motion maps; long-term localization under appearance change, for which Sattler et al. (2018) define the
+**Related work.** Photometric inversion of NeRF / 3DGS (iNeRF; iComMa, which adds a matching loss); pose estimation
+from a 3DGS model without a starting guess (6DGS); other 3DGS localization pipelines (GSplatLoc, GSLoc); feature-based
+localization against structure-from-motion maps; long-term localization under appearance change, for which Sattler et al. (2018) define the
 standard outdoor accuracy thresholds we adopt (0.25 m / 2°, 0.5 m / 5°, 5 m / 10°). Matchers: SuperPoint, SuperGlue,
 LightGlue, LoFTR, ALIKED, RoMa. 3DGS training with gsplat via NerfBaselines; bundle adjustment with COLMAP / pycolmap;
 segmentation with SegFormer trained on Cityscapes.
@@ -151,7 +152,7 @@ triangulation or bundle adjustment. Held-out summer photos keep their raw NCLT p
 
 ### 6.1 What each improvement adds
 
-![Ablation ladder](../results/report/figures/fig1_ladder.png)
+![Ablation ladder](figures/fig1_ladder.png)
 
 *Figure 1. Success (within 0.5 m and 5°) from a 3 m / 15° starting guess, adding one change at a time. Dashed line:
 starting guesses already within 0.5 m / 5° ("do nothing"). Bars show 95 % moment-bootstrap intervals.*
@@ -220,7 +221,7 @@ render fixes. Rounds help more the farther off the start: on A summer, +1 point 
 
 ### 6.5 How far off the starting guess can be
 
-![Starting-guess sweep](../results/report/figures/fig2_start_error.png)
+![Starting-guess sweep](figures/fig2_start_error.png)
 
 *Figure 2. Success vs starting-guess error, vanilla (dashed) vs final setup (solid). Dotted: do nothing.*
 
@@ -238,7 +239,7 @@ nothing" at every level.
 
 ### 6.6 Why photos fail, and how precise the successes are
 
-![Failure breakdown](../results/report/figures/fig3_failures.png)
+![Failure breakdown](figures/fig3_failures.png)
 
 *Figure 3. Outcome of every photo at a 3 m / 15° start.*
 
@@ -248,7 +249,7 @@ nothing" at every level.
   5° off. (In B winter, too few matches is as common: 32 %.) **C in fall and winter** still fails mostly by too few matches (46 % and 65 %): snow and bare trees.
 - **"Matches but PnP finds no pose" is always rare** (≤ 4 %), so rendered depth and PnP are not the bottleneck.
 
-![Error curves](../results/report/figures/fig4_error_curve.png)
+![Error curves](figures/fig4_error_curve.png)
 
 *Figure 4. Share of photos with a pose at least this close, final setup, start 3 m. Failed photos never count.*
 
@@ -273,7 +274,7 @@ nature × season, with stretch and camera as fixed effects, and moment-bootstrap
 | buildings (+10 points) | 0.72 | 0.60 – 0.84 |
 | winter (vs summer) | 0.34 | 0.25 – 0.45 |
 
-![Trees within each stretch](../results/report/figures/fig5_trees.png)
+![Trees within each stretch](figures/fig5_trees.png)
 
 *Figure 5. Success by share of trees + grass in view, in thirds of each stretch's own photos.*
 
@@ -286,7 +287,7 @@ nature × season, with stretch and camera as fixed effects, and moment-bootstrap
 - **Buildings do not help more than road and ground** (odds ratio 0.72 vs the rest of the view). In raw tables, photos
   with more buildings localize more often, but only because they have less vegetation.
 
-![Examples](../results/report/figures/fig6_examples.png)
+![Examples](figures/fig6_examples.png)
 
 *Figure 6. Example matches: a winter success on A, a tree-heavy success and a wrong answer on C in summer, and a C winter
 photo with only 6 matches.*
@@ -342,16 +343,37 @@ more vegetation localize less often, more so in winter.
 
 ---
 
-## References (to complete and verify)
+## References
 
 - J. Lee and T. Bretl. GSFeatLoc: Visual Localization Using Feature Correspondence on 3D Gaussian Splatting. arXiv:2504.20379, 2025.
-- N. Carlevaris-Bianco, A. K. Ushani, R. M. Eustice. University of Michigan North Campus long-term vision and lidar dataset. IJRR, 2016.
+- N. Carlevaris-Bianco, A. K. Ushani, R. M. Eustice. University of Michigan North Campus long-term vision and lidar
+  dataset. International Journal of Robotics Research, 35(9), 2016.
 - T. Sattler et al. Benchmarking 6DOF Outdoor Visual Localization in Changing Conditions. CVPR, 2018.
-- B. Kerbl et al. 3D Gaussian Splatting for Real-Time Radiance Field Rendering. SIGGRAPH, 2023.
-- gsplat; NerfBaselines (Kulhanek & Sattler). **TODO: exact citations.**
-- D. DeTone et al. SuperPoint, 2018. P.-E. Sarlin et al. SuperGlue, 2020. P. Lindenberger et al. LightGlue, 2023.
-  J. Sun et al. LoFTR, 2021. X. Zhao et al. ALIKED, 2023. J. Edstedt et al. RoMa, 2024.
-- J. Wang et al. VGGT: Visual Geometry Grounded Transformer, 2025.
-- J. L. Schönberger and J.-M. Frahm. Structure-from-Motion Revisited (COLMAP), 2016.
-- E. Xie et al. SegFormer, 2021. M. Cordts et al. The Cityscapes Dataset, 2016.
-- L. Yen-Chen et al. iNeRF, 2021; further NeRF / 3DGS localization work as cited in the GSFeatLoc paper. **TODO.**
+- B. Kerbl, G. Kopanas, T. Leimkühler, G. Drettakis. 3D Gaussian Splatting for Real-Time Radiance Field Rendering.
+  ACM Transactions on Graphics (SIGGRAPH), 42(4), 2023.
+- V. Ye, R. Li, J. Kerr, et al. gsplat: An Open-Source Library for Gaussian Splatting. Journal of Machine Learning
+  Research, 26, 2025. arXiv:2409.06765.
+- J. Kulhanek and T. Sattler. NerfBaselines: Consistent and Reproducible Evaluation of Novel View Synthesis Methods.
+  NeurIPS, 2025. arXiv:2406.17345.
+- D. DeTone, T. Malisiewicz, A. Rabinovich. SuperPoint: Self-Supervised Interest Point Detection and Description.
+  CVPR Workshops, 2018.
+- P.-E. Sarlin, D. DeTone, T. Malisiewicz, A. Rabinovich. SuperGlue: Learning Feature Matching with Graph Neural
+  Networks. CVPR, 2020.
+- P. Lindenberger, P.-E. Sarlin, M. Pollefeys. LightGlue: Local Feature Matching at Light Speed. ICCV, 2023.
+- J. Sun, Z. Shen, Y. Wang, H. Bao, X. Zhou. LoFTR: Detector-Free Local Feature Matching with Transformers. CVPR, 2021.
+- X. Zhao, X. Wu, W. Chen, P. C. Y. Chen, Q. Xu, Z. Li. ALIKED: A Lighter Keypoint and Descriptor Extraction Network
+  via Deformable Transformation. IEEE Transactions on Instrumentation and Measurement, 72, 2023.
+- J. Edstedt, Q. Sun, G. Bökman, M. Wadenbäck, M. Felsberg. RoMa: Robust Dense Feature Matching. CVPR, 2024.
+- J. Wang, M. Chen, N. Karaev, A. Vedaldi, C. Rupprecht, D. Novotny. VGGT: Visual Geometry Grounded Transformer.
+  CVPR, 2025.
+- J. L. Schönberger and J.-M. Frahm. Structure-from-Motion Revisited. CVPR, 2016.
+- E. Xie et al. SegFormer: Simple and Efficient Design for Semantic Segmentation with Transformers. NeurIPS, 2021.
+- M. Cordts et al. The Cityscapes Dataset for Semantic Urban Scene Understanding. CVPR, 2016.
+- L. Yen-Chen et al. iNeRF: Inverting Neural Radiance Fields for Pose Estimation. IROS, 2021.
+- Y. Sun et al. iComMa: Inverting 3D Gaussian Splatting for Camera Pose Estimation via Comparing and Matching.
+  arXiv:2312.09031, 2023.
+- M. Bortolon, T. Tsesmelis, S. James, F. Poiesi, A. Del Bue. 6DGS: 6D Pose Estimation from a Single Image and a 3D
+  Gaussian Splatting Model. ECCV, 2024.
+- GSplatLoc: Grounding Keypoint Descriptors into 3D Gaussian Splatting for Improved Visual Localization.
+  arXiv:2409.16502, 2024.
+- GSLoc: Visual Localization with 3D Gaussian Splatting. arXiv:2410.06165, 2024.

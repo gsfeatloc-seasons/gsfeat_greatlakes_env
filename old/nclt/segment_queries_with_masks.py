@@ -4,13 +4,13 @@ Runs a pretrained semantic segmentation model (SegFormer-B2 trained on Cityscape
 query photo of a stretch, all sessions, and records the fraction of each class. Pixels on the robot itself
 (nclt/robot_masks.json) are left out, so fractions are of the usable image.
 
-Usage: python nclt/segment_queries.py --stretches A B C
+Usage: python nclt/analysis/segment_queries.py --stretches A B C
 Writes results/segmentation/stretch_<S>.json:
     {session: {photo name: {"building": f, "vegetation": f, ..., "raw": {cityscapes class: f}}}}
 and 3 example overlays per session in results/segmentation/examples/ for checking by eye.
 With --masks_only it instead writes results/segmentation/masks/stretch_<S>_<session>.npz: for each photo, a bit mask
 of the pixels that change with the seasons (vegetation + terrain), used by localize.py --season_mask (PLAN.md W5).
-Needs `transformers` (the Slurm job installs it into node-local /tmp, so it adds no files to the class storage).
+Needs `transformers` (the Slurm job installs it into node-local /tmp, so it adds no files to the shared storage).
 """
 import argparse
 import json

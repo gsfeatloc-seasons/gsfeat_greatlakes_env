@@ -1,7 +1,6 @@
 #!/bin/bash
 # Keeps only the laser scans from the stretch, for the session used to train the splat.
 #SBATCH --job-name=nclt-3-velodyne
-#SBATCH --account=rob498_rob598s002f26_class
 #SBATCH --partition=standard
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=6G
@@ -28,4 +27,4 @@ if [ ${#PAIRS[@]} -eq 0 ]; then
 fi
 
 curl -sS --fail "$NCLT_URL/velodyne_data/${MAP_SESSION}_vel.tar.gz" | gzip -dc | \
-    python -u nclt/extract_velodyne.py "${PAIRS[@]}"
+    python -u nclt/data_prep/extract_velodyne.py "${PAIRS[@]}"

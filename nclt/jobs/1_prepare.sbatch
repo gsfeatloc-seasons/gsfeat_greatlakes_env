@@ -1,7 +1,6 @@
 #!/bin/bash
 # Downloads robot positions and camera calibration, then finds when each session passed through the stretch.
 #SBATCH --job-name=nclt-1-prepare
-#SBATCH --account=rob498_rob598s002f26_class
 #SBATCH --partition=standard
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=8G
@@ -38,4 +37,4 @@ if [ ! -f "$CALIB/U2D_Cam1_1616X1232.txt" ]; then
     rm "$CALIB/U2D_ALL.tar.gz"
 fi
 
-python -u nclt/time_windows.py "nclt/stretch_$STRETCH.json" "$STRETCH_DIR" $SESSIONS
+python -u nclt/data_prep/time_windows.py "nclt/stretch_$STRETCH.json" "$STRETCH_DIR" $SESSIONS

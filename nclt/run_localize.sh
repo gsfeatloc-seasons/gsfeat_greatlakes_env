@@ -18,4 +18,4 @@ fi
 echo "Submitted. The last job is $localize."
 echo "Check progress:  squeue -u \$USER"
 echo "Logs are in:     logs/"
-echo "See results:     python nclt/show_results.py"
+echo "See results:     python nclt/analysis/show_results.py"

@@ -1,7 +1,7 @@
 """Final tables (PLAN.md W1): peak table, ablation, one factor at a time, failure breakdown.
 
-Usage: python nclt/final_table.py                        (peak = <S>_bapc + SuperPoint+LightGlue)
-       python nclt/final_table.py --peak bap            (any variant suffix, e.g. to test on older runs)
+Usage: python nclt/analysis/final_table.py                        (peak = <S>_bapc + SuperPoint+LightGlue)
+       python nclt/analysis/final_table.py --peak bap            (any variant suffix, e.g. to test on older runs)
 Writes results/report/peak.md, peak.csv, ablation.md, factors.md, failures.md, and prints them.
 Runs that don't exist yet are skipped. Everything is computed from the per-photo files <session>_level<k>.json.
 
@@ -29,7 +29,7 @@ SPLATS = Path("results/splat")
 OUT = Path("results/report")
 STRETCHES = ["A", "B", "C"]
 SEASONS = {"2012-08-04": "summer", "2012-11-04": "fall", "2012-02-12": "winter"}
-# Level index -> starting-guess size (95% within). Matches LEVELS in nclt/localize.py (seed = index).
+# Level index -> starting-guess size (95% within). Matches LEVELS in nclt/localize/localize.py (seed = index).
 LEVELS = {0: "1m/5°", 1: "3m/15°", 2: "10m/30°", 3: "2m/10°", 4: "5m/20°"}
 SWEEP_ORDER = [0, 3, 1, 4, 2]  # by size
 MAIN_LEVEL = 1                  # 3 m / 15 deg

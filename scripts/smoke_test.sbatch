@@ -3,7 +3,6 @@
 # 3DGS splat with gsplat, runs GSFeatLoc on it, and prints accuracy.
 # Submit from the repo folder:  sbatch scripts/smoke_test.sbatch
 #SBATCH --job-name=gsfeatloc-smoke
-#SBATCH --account=rob498_rob598s002f26_class
 #SBATCH --partition=gpu
 #SBATCH --gpus=1
 #SBATCH --cpus-per-task=4

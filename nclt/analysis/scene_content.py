@@ -1,6 +1,6 @@
 """S3 analysis: how scene content (buildings vs nature) and season affect GSFeatLoc, per photo.
 
-Joins the segmentation (nclt/segment_queries.py) with per-photo localization results and reports:
+Joins the segmentation (nclt/analysis/segment_queries.py) with per-photo localization results and reports:
   1. per stretch x season: average content, success %, error
   2. success % by how much of the view is nature / buildings (thirds of all photos), per season;
      2b. the same within each stretch (thirds of that stretch's photos)
@@ -18,8 +18,8 @@ Content of a location: fall and winter photos are scored by the content of the n
 from the same camera (within MATCH_RADIUS_M), so snow and bare trees don't change what a place "is".
 Each photo's own (same-day) content is also kept, as own_*.
 
-Usage: python nclt/scene_content.py                      (final setup, main 3 m / 15 deg start)
-       python nclt/scene_content.py --run bapc_2012-08-04_superpoint-lg_r2 --level 0
+Usage: python nclt/analysis/scene_content.py                      (final setup, main 3 m / 15 deg start)
+       python nclt/analysis/scene_content.py --run bapc_2012-08-04_superpoint-lg_r2 --level 0
 Writes results/report/scene_content.md, scene_content.csv and s3_*.png.
 """
 import argparse
@@ -198,7 +198,7 @@ def main():
 
     records = load_records(args.run, args.level)
     if not records:
-        raise SystemExit("No records: run nclt/segment_queries.py and the localization first.")
+        raise SystemExit("No records: run nclt/analysis/segment_queries.py and the localization first.")
     OUT.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(0)
     md = [f"# S3 scene content vs GSFeatLoc (run `<S>_{args.run}`, start {LEVELS[args.level]})\n",

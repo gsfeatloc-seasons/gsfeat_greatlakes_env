@@ -16,13 +16,13 @@ Our two questions:
 
 ## Where everything is
 
-Shared folder (read-only for teammates). Paste the full path, since the parent folder can't be listed:
-`/scratch/rob498_rob598s002f26_class_root/rob498_rob598s002f26_class/nandann/gsfeat_greatlakes_env`
+The team keeps one shared copy of the environment, data and splats (read-only for teammates). Its path is in the
+team's setup notes; after setup it is saved in `local.env` as `GSFEAT_SHARED`.
 
 | What | Where |
 |---|---|
 | **Results summary for the report** | [RESULTS.md](RESULTS.md) |
-| **Final tables and charts** | `results/report/` (see its README) |
+| **Final tables and charts** | `results/report/` (see its README); the charts are also in `writeup/figures/` |
 | Report draft (paper-style) | `writeup/draft.md` |
 | Localization results, one folder per run | `results/gsfeatloc/<run>/` (`summary.json`, per-photo `<session>_level<k>.json`, match pictures in `vis/`). Level = starting error: 0 = 1 m, 1 = 3 m (main), 2 = 10 m, 3 = 2 m, 4 = 5 m |
 | Trained splats + their quality (PSNR) | `results/splat/<run>/` (`results-30000.json`) |
@@ -30,7 +30,7 @@ Shared folder (read-only for teammates). Paste the full path, since the parent f
 | Scene content of every query photo | `results/segmentation/stretch_<S>.json`, example overlays in `examples/` |
 | Map photos, masks, camera poses | `data/nclt/stretch_<S>/dataset/2012-08-04/` |
 | Query photos + true poses | `data/nclt/stretch_<S>/queries/<session>/` |
-| All code | `nclt/` (table below), Slurm jobs in `nclt/jobs/` |
+| All code | `nclt/`, by step: `data_prep/`, `mapping/`, `localize/`, `analysis/`; Slurm jobs in `nclt/jobs/` (table below) |
 
 **Stretches** (parts of the route): **A** next to buildings (map from 1 drive), **B** mostly buildings with some trees
 (4 drives), **C** buildings and many trees (4 drives).
@@ -61,14 +61,14 @@ Shared folder (read-only for teammates). Paste the full path, since the parent f
 
 | Step | What it does | Why | Code |
 |---|---|---|---|
-| 1. Prepare data | Picks a stretch of route, downloads NCLT photos + lidar, undistorts photos, masks the robot, writes camera poses | GSFeatLoc needs a splat with metric poses | `nclt/select_stretch.py`, `build_dataset.py`, jobs `1_`–`4_` |
-| 2. Clean the poses | Matches nearby map photos and runs bundle adjustment, softly anchored to NCLT's poses, on map photos only (`bash nclt/run_ba.sh A` → stretch `A_bapc`) | NCLT's camera poses are ~12 cm off, which blurs the splat and misaligns drives. This was the biggest win | `nclt/ba_match.py`, `ba_refine.py`, `run_ba.sh` |
-| 3. Train the splat | gsplat through NerfBaselines, 30k steps | The map GSFeatLoc renders from | job `5_train_splat.sbatch` |
-| 4. Localize | GSFeatLoc on every query photo, from 5 sizes of starting error (1, 2, 3, 5, 10 m); final setup = LightGlue + 2 rounds | The experiment | `nclt/localize.py`, `matchers.py`, job `6_localize.sbatch` |
-| 5. Analyse | Tables, charts, scene-content segmentation and statistics | Turns runs into report numbers | `nclt/final_table.py`, `make_figures.py`, `segment_queries.py`, `scene_content.py` |
+| 1. Prepare data | Picks a stretch of route, downloads NCLT photos + lidar, undistorts photos, masks the robot, writes camera poses | GSFeatLoc needs a splat with metric poses | `nclt/data_prep/`, jobs `1_`–`4_`, `run_all.sh`, `run_stretches.sh` |
+| 2. Clean the poses | Matches nearby map photos and runs bundle adjustment, softly anchored to NCLT's poses, on map photos only (`bash nclt/run_ba.sh A` → stretch `A_bapc`) | NCLT's camera poses are ~12 cm off, which blurs the splat and misaligns drives. This was the biggest win | `nclt/mapping/` (`ba_match.py`, `ba_refine.py`), `run_ba.sh`, jobs `ba_*` |
+| 3. Train the splat | gsplat through NerfBaselines, 30k steps | The map GSFeatLoc renders from | job `5_train_splat.sbatch` (`nclt/mapping/export_ply.py` exports a splat for a viewer) |
+| 4. Localize | GSFeatLoc on every query photo, from 5 sizes of starting error (1, 2, 3, 5, 10 m); final setup = LightGlue + 2 rounds | The experiment | `nclt/localize/` (`localize.py`, `matchers.py`), job `6_localize.sbatch`, `run_localize.sh` |
+| 5. Analyse | Tables, charts, scene-content segmentation and statistics | Turns runs into report numbers | `nclt/analysis/` (`final_table.py`, `make_figures.py`, `segment_queries.py`, `scene_content.py`), job `s3_segment.sbatch` |
 
-Smaller helpers: `compare_results.py` (quick table of all runs), `show_results.py` (one run in full), `config.sh`
-(shared settings), `stretch_*.json` (stretch definitions), `export_ply.py` (export a splat for a viewer).
+Quick looks: `nclt/analysis/compare_results.py` (all runs, one table) and `show_results.py` (one run in full).
+Shared settings stay in `nclt/`: `config.sh`, `stretch_*.json` (stretch definitions), `robot_masks.json`.
 Approaches we tried and dropped (VGGT poses, other matchers, appearance codes, season-aware matching, ...) are in
 [`old/`](old/README.md), each with why we stopped.
 
@@ -77,24 +77,27 @@ Approaches we tried and dropped (VGGT poses, other matchers, appearance codes, s
 ## Get set up (teammates, once)
 
 ```bash
-cd /scratch/rob498_rob598s002f26_class_root/rob498_rob598s002f26_class/$USER
+cd <your scratch folder>
 git clone https://github.com/gsfeatloc-seasons/gsfeat_greatlakes_env.git   # first time only
 cd gsfeat_greatlakes_env
 git pull
-bash setup_shared.sh        # links the shared environment, data and splats (nothing is copied)
+bash setup_shared.sh <shared folder> <Slurm account>   # links the shared environment, data and splats (nothing is copied)
 source activate.sh          # in every new terminal
 ```
+
+`setup_shared.sh` saves the shared folder and your Slurm account in `local.env` (never committed). `activate.sh` loads it,
+so every `sbatch` uses that account. Later, `bash setup_shared.sh` with no arguments picks up new splats.
 
 Then:
 
 ```bash
-python nclt/compare_results.py                                   # every run, one table (start 3 m; --level 0 for 1 m)
-python nclt/show_results.py shared_results/stretch_A_bapc_2012-08-04_superpoint-lg_r2   # final setup, in full
-python nclt/final_table.py                                       # rebuild the report tables
+python nclt/analysis/compare_results.py                                   # every run, one table (start 3 m; --level 0 for 1 m)
+python nclt/analysis/show_results.py shared_results/stretch_A_bapc_2012-08-04_superpoint-lg_r2   # final setup, in full
+python nclt/analysis/final_table.py                                       # rebuild the report tables
 ```
 
 **Pictures without a terminal:** <https://greatlakes.arc-ts.umich.edu> → **Files** → **Go To...** → paste the shared
-folder path above, then open `results/report/` or `results/gsfeatloc/<run>/vis/`. In match pictures the left is the
+folder path, then open `results/report/` or `results/gsfeatloc/<run>/vis/`. In match pictures the left is the
 real photo, the right is the splat render, green lines are accepted matches. No lines = the photo failed.
 
 ## Run things yourself
@@ -111,8 +114,9 @@ Logs are in `logs/`; a finished localization log ends with `PIPELINE COMPLETE`.
 
 ## Good to know
 
-- The class storage has a shared limit of ~1 million **files**. Don't `pip install` into this folder or copy datasets.
-  Check with `scratch-quota rob498_rob598s002f26_class_root`.
+- Shared storage allocations have a limit on the number of **files** (about 1 million). Don't `pip install` into this
+  folder or copy datasets; jobs that need extra packages install them into node-local `/tmp`.
+  Check usage with `scratch-quota <allocation>`.
 - The raw camera files (`data/nclt/stretch_<S>/images`) were moved to another allocation to save space. They are only
   needed to rebuild a dataset from scratch, never for results.
 - Rebuilding everything from scratch (rarely needed): `sbatch setup_greatlakes.sbatch`, then `bash nclt/run_all.sh`.

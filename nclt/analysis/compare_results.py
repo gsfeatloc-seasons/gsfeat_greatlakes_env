@@ -1,6 +1,6 @@
 """Compares every GSFeatLoc run in one short table, scored like the report.
 
-Usage: python nclt/compare_results.py [results folder] [--level K]
+Usage: python nclt/analysis/compare_results.py [results folder] [--level K]
 Uses shared_results/ if it exists (the team's shared runs), otherwise results/gsfeatloc/.
 Level K: 0 = 1 m, 1 = 3 m / 15 deg (main, default), 2 = 10 m, 3 = 2 m, 4 = 5 m.
 """
@@ -37,4 +37,4 @@ for run in runs:
 print("Success:       a pose is returned AND it is within 0.5 m and 5° of the truth. Higher is better.")
 print("Typical error: median distance from the true position, over the photos that succeeded.")
 print("Do nothing:    starting guesses that were already within 0.5 m and 5° (the bar to beat).")
-print("\nFull table for one run:  python nclt/show_results.py " + str(root / "RUN_NAME"))
+print("\nFull table for one run:  python nclt/analysis/show_results.py " + str(root / "RUN_NAME"))

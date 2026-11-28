@@ -39,4 +39,4 @@ done
 
 echo "Downloads: images $images, laser $velodyne"
 echo "Check progress:  squeue -u \$USER"
-echo "See results:     python nclt/show_results.py results/gsfeatloc/stretch_<letter>_$MAP_SESSION"
+echo "See results:     python nclt/analysis/show_results.py results/gsfeatloc/stretch_<letter>_$MAP_SESSION"

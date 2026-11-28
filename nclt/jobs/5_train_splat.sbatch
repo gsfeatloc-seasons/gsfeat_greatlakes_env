@@ -2,7 +2,6 @@
 # Trains the splat with METHOD (default gsplat). Skips training if this splat already exists.
 # To retrain, delete the folder named by SPLAT_DIR in nclt/config.sh.
 #SBATCH --job-name=nclt-5-train
-#SBATCH --account=rob498_rob598s002f26_class
 #SBATCH --partition=gpu
 #SBATCH --gpus=1
 #SBATCH --cpus-per-task=4

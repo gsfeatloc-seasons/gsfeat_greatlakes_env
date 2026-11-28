@@ -1,6 +1,6 @@
 """Compares GSFeatLoc results across stretches and methods in one short table.
 
-Usage: python nclt/compare_results.py [results folder]
+Usage: python nclt/analysis/compare_results.py [results folder]
 Uses shared_results/ if it exists (the team's shared runs), otherwise results/gsfeatloc/.
 """
 import json
@@ -40,4 +40,4 @@ for run in runs:
 print("Worked:        photos where GSFeatLoc found enough matches. Higher is better.")
 print("Typical error: median distance from the true position after GSFeatLoc. Lower is better.")
 print("Very close:    photos within 25 cm and 2 degrees, before and after GSFeatLoc. A bigger jump is better.")
-print("\nFull tables for one run:  python nclt/show_results.py " + str(root / "RUN_NAME"))
+print("\nFull tables for one run:  python nclt/analysis/show_results.py " + str(root / "RUN_NAME"))
