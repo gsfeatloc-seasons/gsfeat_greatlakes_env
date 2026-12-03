@@ -6,6 +6,9 @@
 # Quick test:        MAX_PHOTOS=10 sbatch nclt/jobs/depth_check.sbatch
 # Lidar pulled into your own folder (3_pull_velodyne.sbatch with VELODYNE_ROOT=lidar):
 #                    LIDAR_DIR=lidar/stretch_A/velodyne/2012-08-04 sbatch nclt/jobs/depth_check.sbatch
+# A tagged splat (5_train_splat.sbatch with SPLAT_TAG), e.g. the depth-loss one:
+#                    DEPTH_STRETCHES=A_bapc SPLAT_TAG=depth LIDAR_DIR=... sbatch nclt/jobs/depth_check.sbatch
+#                    -> results/depth_check/stretch_A_bapc_depth/
 # -> results/depth_check/stretch_<S>/summary.json, photos.json, vis/
 #SBATCH --job-name=depth-check
 #SBATCH --partition=gpu
@@ -38,6 +41,6 @@ for stretch in ${DEPTH_STRETCHES:-A_bapc A}; do
     source nclt/config.sh
     echo "=== stretch $stretch: $(latest_checkpoint)"
     python -u nclt/analysis/depth_check.py --checkpoint "$(latest_checkpoint)" --backend "$NB_BACKEND" \
-        --output "results/depth_check/stretch_$stretch" ${MAX_PHOTOS:+--max_photos $MAX_PHOTOS} ${LIDAR_DIR:+--lidar_dir $LIDAR_DIR}
+        --output "results/depth_check/stretch_$stretch${SPLAT_TAG:+_$SPLAT_TAG}"${MAX_PHOTOS:+--max_photos $MAX_PHOTOS} ${LIDAR_DIR:+--lidar_dir $LIDAR_DIR}
 done
 echo "PIPELINE COMPLETE"

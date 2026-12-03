@@ -9,7 +9,8 @@ export STRETCH_DIR="data/nclt/stretch_$STRETCH"
 # Splat method (the project uses gsplat; the hook for other methods was never used, see old/README.md).
 METHOD="${METHOD:-gsplat}"
 if [ "$METHOD" = gsplat ]; then
-    NAME="stretch_${STRETCH}_$MAP_SESSION"
+    # SPLAT_TAG names a variant trained on the same data, e.g. SPLAT_TAG=depth -> stretch_A_bapc_2012-08-04_depth.
+    NAME="stretch_${STRETCH}_$MAP_SESSION${SPLAT_TAG:+_$SPLAT_TAG}"
     # gsplat lives in the main environment. Other methods would run in their own (old/nclt/jobs/install_method.sbatch).
     NB_BACKEND=python
 else
