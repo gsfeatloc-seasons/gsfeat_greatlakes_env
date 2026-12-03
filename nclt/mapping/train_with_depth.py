@@ -18,7 +18,8 @@ import torch
 import nerfbaselines.methods.gsplat as nb_gsplat
 from nerfbaselines.cli import main
 
-TARGETS = Path(os.environ["DEPTH_TARGETS"])
+# Absolute, because `nerfbaselines train` changes into the output folder before training.
+TARGETS = Path(os.environ["DEPTH_TARGETS"]).resolve()
 _original_getitem = nb_gsplat.gs_Dataset.__getitem__
 _cache = {}
 
