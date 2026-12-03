@@ -173,6 +173,7 @@ def main():
     width, height, focal = meta["width"], meta["height"], meta["focal"]
     K = np.array([[focal, 0, width / 2], [0, focal, height / 2], [0, 0, 1]], dtype=np.float32)
     masks = robot_masks(width, height)
+    full_mask = np.ones((height, width), bool)   # cameras that never see the robot have no mask
     names = sorted(meta["poses"])
     lidar_dir = Path(args.lidar_dir) if args.lidar_dir else ROOT / "velodyne" / SESSION
     scans = {int(p.stem): p for p in lidar_dir.glob("*.bin")}
@@ -206,7 +207,7 @@ def main():
             record = {"name": name, "camera": camera}
             for view, world_cam in (("gt", world_gt), ("start", world_init)):
                 record[view], vis = check_view(model, query, world_cam, points_world, K, width, height, depth_scale,
-                                               masks[camera], MATCHERS[args.matcher])
+                                               masks.get(camera, full_mask), MATCHERS[args.matcher])
                 if name in vis_at:
                     save_vis(out / "vis" / f"{name[:-4]}_{view}.jpg", query, vis[0], vis[1], vis[2])
             records.append(record)
