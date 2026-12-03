@@ -21,6 +21,16 @@ source nclt/config.sh
 unset DISPLAY WAYLAND_DISPLAY
 export MPLBACKEND=Agg
 
+# LightGlue (the final setup's matcher) is missing from some copies of the shared environment, which teammates
+# can't write to. Install it into node-local /tmp for this job only (same pinned commit as setup.sh).
+if ! python -c "import lightglue" 2>/dev/null; then
+    PYLIB="/tmp/${SLURM_JOB_ID:-$$}_pylib"
+    pip install -q --no-deps --target "$PYLIB" \
+        "https://github.com/cvg/LightGlue/archive/5a650c444718caffc2669dc0094cde908f42dd73.zip"
+    export PYTHONPATH="$PYLIB${PYTHONPATH:+:$PYTHONPATH}"
+    python -c "import lightglue; print('LightGlue installed for this job in', '$PYLIB')"
+fi
+
 PREFIX="${RESULTS_DIR}_superpoint-lg_x"
 [ -n "$TEST_OUT" ] && PREFIX="$TEST_OUT/stretch_${STRETCH}_x"
 # perturb:reference:cameras. The first reproduces the final setup (a regression check: it should match
