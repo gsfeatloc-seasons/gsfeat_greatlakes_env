@@ -163,6 +163,7 @@ def main():
     parser.add_argument("--level", type=int, default=1, help="start level for the off-path view (index into LEVELS; 1 = 3 m)")
     parser.add_argument("--matcher", default="superpoint-lg", choices=sorted(MATCHERS))
     parser.add_argument("--max_photos", type=int, help="for quick tests")
+    parser.add_argument("--lidar_dir", help="folder of the session's synced scans (default <STRETCH_DIR>/velodyne/2012-08-04)")
     args = parser.parse_args()
 
     out = Path(args.output)
@@ -173,7 +174,10 @@ def main():
     K = np.array([[focal, 0, width / 2], [0, focal, height / 2], [0, 0, 1]], dtype=np.float32)
     masks = robot_masks(width, height)
     names = sorted(meta["poses"])
-    scans = {int(p.stem): p for p in (ROOT / "velodyne" / SESSION).glob("*.bin")}
+    lidar_dir = Path(args.lidar_dir) if args.lidar_dir else ROOT / "velodyne" / SESSION
+    scans = {int(p.stem): p for p in lidar_dir.glob("*.bin")}
+    if not scans:
+        sys.exit(f"No lidar scans in {lidar_dir}. Pull them with nclt/jobs/3_pull_velodyne.sbatch (see its VELODYNE_ROOT).")
     scan_times = np.array(sorted(scans))
     subset = set(names[int(i * len(names) / args.max_photos)] for i in range(args.max_photos)) if args.max_photos else set(names)
     vis_at = {names[int(len(names) * (i + 0.5) / VIS_COUNT)] for i in range(VIS_COUNT)}

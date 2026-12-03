@@ -4,6 +4,8 @@
 #   sbatch nclt/jobs/depth_check.sbatch
 # Other stretches:   DEPTH_STRETCHES="B_bapc B" sbatch nclt/jobs/depth_check.sbatch
 # Quick test:        MAX_PHOTOS=10 sbatch nclt/jobs/depth_check.sbatch
+# Lidar pulled into your own folder (3_pull_velodyne.sbatch with VELODYNE_ROOT=lidar):
+#                    LIDAR_DIR=lidar/stretch_A/velodyne/2012-08-04 sbatch nclt/jobs/depth_check.sbatch
 # -> results/depth_check/stretch_<S>/summary.json, photos.json, vis/
 #SBATCH --job-name=depth-check
 #SBATCH --partition=gpu
@@ -19,11 +21,23 @@ source ./activate.sh
 unset DISPLAY WAYLAND_DISPLAY
 export MPLBACKEND=Agg
 
+# LightGlue (the final setup's matcher) is missing from some copies of the shared environment, which teammates
+# can't write to. Install it into node-local /tmp for this job only (same pinned commit as setup.sh).
+if ! python -c "import lightglue" 2>/dev/null; then
+    PYLIB="/tmp/${SLURM_JOB_ID:-$$}_pylib"
+    pip install -q --no-deps --target "$PYLIB" \
+        "https://github.com/cvg/LightGlue/archive/5a650c444718caffc2669dc0094cde908f42dd73.zip"
+    export PYTHONPATH="$PYLIB${PYTHONPATH:+:$PYTHONPATH}"
+    # LightGlue imports kornia at start-up; add it too if the environment lacks it.
+    python -c "import kornia" 2>/dev/null || pip install -q --no-deps --target "$PYLIB" kornia kornia_rs
+    python -c "import lightglue; print('LightGlue installed for this job in', '$PYLIB')"
+fi
+
 for stretch in ${DEPTH_STRETCHES:-A_bapc A}; do
     export STRETCH=$stretch
     source nclt/config.sh
     echo "=== stretch $stretch: $(latest_checkpoint)"
     python -u nclt/analysis/depth_check.py --checkpoint "$(latest_checkpoint)" --backend "$NB_BACKEND" \
-        --output "results/depth_check/stretch_$stretch" ${MAX_PHOTOS:+--max_photos $MAX_PHOTOS}
+        --output "results/depth_check/stretch_$stretch" ${MAX_PHOTOS:+--max_photos $MAX_PHOTOS} ${LIDAR_DIR:+--lidar_dir $LIDAR_DIR}
 done
 echo "PIPELINE COMPLETE"

@@ -3,6 +3,7 @@
 third_party
 data
 results
+lidar
 logs
 __pycache__
 setup-*.log
