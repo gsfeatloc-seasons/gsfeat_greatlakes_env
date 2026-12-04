@@ -18,6 +18,7 @@ cd "$SLURM_SUBMIT_DIR"
 source ./activate.sh
 source nclt/config.sh
 MATCHER="${MATCHER:-spsg}"
+if [ "$MATCHER" = superpoint-lg ]; then source nclt/jobs/ensure_lightglue.sh; fi
 [ "$MATCHER" = spsg ] || RESULTS_DIR="${RESULTS_DIR}_$MATCHER"
 [ -n "$TEST_OUT" ] && RESULTS_DIR="$TEST_OUT"
 SESSIONS="${ONLY_SESSIONS:-$SESSIONS}"
